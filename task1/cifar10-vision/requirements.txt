@@ -1,0 +1,14 @@
+# Core web framework & server
+Flask==3.1.3
+Werkzeug==3.1.9
+gunicorn==27.0.1
+python-dotenv==1.2.5
+
+# ML & image processing (pinned to match Task1_ANN_Colored_Image.ipynb .h5 format)
+tensorflow==2.22.1
+keras==3.12.4
+numpy==2.2.6
+Pillow==12.3.0
+
+# Testing
+pytest==9.2.0

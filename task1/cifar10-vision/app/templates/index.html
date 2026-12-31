@@ -1,0 +1,296 @@
+{% extends "base.html" %}
+
+{% block content %}
+<header class="topbar">
+  <a href="{{ url_for('main.index') }}" class="brand" aria-label="CIFAR-10 Vision home">
+    <img src="{{ url_for('static', filename='img/logo.svg') }}" alt="" class="brand-logo" width="38" height="38" />
+    <span class="brand-name">CIFAR-10 <span>Vision</span></span>
+  </a>
+
+  <div class="topbar-actions">
+    <span
+      class="status-pill {% if model_loaded %}status-pill--ready{% else %}status-pill--warn{% endif %}"
+      id="model-status-pill"
+      role="status"
+      title="{% if model_loaded %}Keras ANN model loaded and ready{% else %}Model file not found in app/ml_models/cifar10_ann_model.h5{% endif %}"
+    >
+      <span class="status-dot" aria-hidden="true"></span>
+      <span>{% if model_loaded %}Model ready{% else %}Model missing{% endif %}</span>
+    </span>
+
+    <button
+      type="button"
+      id="theme-toggle"
+      class="icon-btn"
+      aria-label="Toggle light and dark theme"
+      title="Toggle theme"
+    >
+      <svg class="icon-sun" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <circle cx="12" cy="12" r="4"></circle>
+        <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"></path>
+      </svg>
+      <svg class="icon-moon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+      </svg>
+    </button>
+  </div>
+</header>
+
+<main
+  class="main-content"
+  id="app-root"
+  data-max-mb="{{ max_size_mb }}"
+  data-low-conf="{{ low_confidence_threshold }}"
+  data-model-loaded="{{ 'true' if model_loaded else 'false' }}"
+>
+  <section class="hero" aria-labelledby="hero-title">
+    <h1 id="hero-title" class="hero-title">
+      Classify images with <span class="gradient-text">CIFAR-10 Vision</span>
+    </h1>
+    <p class="hero-subtitle">
+      Upload any picture to see its predicted category, animated confidence score, and probability breakdown across all 10 classes.
+    </p>
+    <div class="hero-badges" aria-label="Application specifications">
+      <span class="badge"><span class="badge-dot badge-dot--violet" aria-hidden="true"></span>10 classes</span>
+      <span class="badge"><span class="badge-dot badge-dot--cyan" aria-hidden="true"></span>Keras ANN</span>
+      <span class="badge"><span class="badge-dot badge-dot--gold" aria-hidden="true"></span>Flask</span>
+    </div>
+  </section>
+
+  {% if not model_loaded %}
+  <div class="alert-banner alert-banner--missing" role="alert">
+    <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path>
+      <line x1="12" y1="9" x2="12" y2="13"></line>
+      <line x1="12" y1="17" x2="12.01" y2="17"></line>
+    </svg>
+    <span>
+      <strong>Model file not loaded.</strong> Place your trained <code>cifar10_ann_model.h5</code> in
+      <code>app/ml_models/</code> and restart the server to enable predictions.
+    </span>
+  </div>
+  {% endif %}
+
+  <section class="workspace-grid" aria-label="Image upload and classification results">
+    <!-- Left Card: Upload -->
+    <article class="glass-card upload-card">
+      <div class="card-header">
+        <div>
+          <h2 class="card-title">Upload Image</h2>
+          <p class="card-caption">Processed in memory only — never saved to disk.</p>
+        </div>
+        <span class="limit-pill">Max {{ max_size_mb }} MB</span>
+      </div>
+
+      <input
+        type="file"
+        id="image-input"
+        class="sr-only"
+        accept=".png,.jpg,.jpeg,.webp,image/png,image/jpeg,image/webp"
+        aria-label="Choose an image file to upload"
+      />
+
+      <!-- Drag & Drop Zone -->
+      <div
+        id="drop-zone"
+        class="drop-zone"
+        role="button"
+        tabindex="0"
+        aria-label="Drop an image here or press Enter to browse files"
+        aria-describedby="drop-zone-hint"
+      >
+        <div id="drop-placeholder" class="drop-placeholder">
+          <div class="drop-icon-wrap" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+              <polyline points="17 8 12 3 7 8"></polyline>
+              <line x1="12" y1="3" x2="12" y2="15"></line>
+            </svg>
+          </div>
+          <p class="drop-primary">Drag &amp; drop your image here</p>
+          <p class="drop-secondary">or</p>
+          <button type="button" id="browse-btn" class="btn btn--secondary btn--sm">
+            Browse files
+          </button>
+          <p id="drop-zone-hint" class="drop-formats">PNG, JPG, JPEG, or WebP &middot; Up to {{ max_size_mb }} MB</p>
+        </div>
+
+        <!-- Instant Client-Side Preview -->
+        <div id="preview-wrapper" class="preview-wrapper is-hidden">
+          <div class="preview-frame">
+            <img id="preview-image" class="preview-image" alt="Selected image preview" />
+          </div>
+          <div class="preview-meta">
+            <span id="preview-filename" class="preview-filename">image.png</span>
+            <span id="preview-details" class="preview-details">0 KB</span>
+          </div>
+          <button type="button" id="replace-btn" class="btn-link">Choose another image</button>
+        </div>
+      </div>
+
+      <!-- Inline error banner (paired with toasts) -->
+      <div id="inline-error" class="inline-error is-hidden" role="alert" aria-live="assertive"></div>
+
+      <!-- Actions -->
+      <div class="action-bar">
+        <button type="button" id="predict-btn" class="btn btn--primary" disabled>
+          <span class="btn-spinner" aria-hidden="true"></span>
+          <span class="btn-label">Predict</span>
+        </button>
+        <button type="button" id="clear-btn" class="btn btn--ghost" disabled>
+          Clear
+        </button>
+      </div>
+
+      <!-- Honest model limitation note -->
+      <p class="model-note">
+        <span class="model-note-icon" aria-hidden="true">i</span>
+        <span>
+          This is a simple dense ANN trained on 32&times;32 CIFAR-10 thumbnails
+          ({{ "%.2f"|format(model_test_accuracy) }}% test accuracy), so real-world photos may be misclassified.
+        </span>
+      </p>
+    </article>
+
+    <!-- Right Card: Result -->
+    <article class="glass-card result-card" aria-live="polite">
+      <div class="card-header">
+        <div>
+          <h2 class="card-title">Prediction Results</h2>
+          <p class="card-caption">Softmax probability distribution over 10 classes.</p>
+        </div>
+        <span id="latency-chip" class="latency-chip is-hidden">— ms</span>
+      </div>
+
+      <!-- Empty State -->
+      <div id="result-empty" class="result-empty">
+        <div class="empty-ring" aria-hidden="true">
+          <div class="empty-ring-inner"></div>
+        </div>
+        <p class="empty-title">Ready to classify</p>
+        <p class="empty-subtitle">Upload an image and click <strong>Predict</strong> to inspect all 10 class probabilities.</p>
+      </div>
+
+      <!-- Loading Skeleton -->
+      <div id="result-loading" class="result-loading is-hidden" aria-label="Analyzing image">
+        <div class="skeleton-hero">
+          <div class="skeleton skeleton-circle"></div>
+          <div class="skeleton-lines">
+            <div class="skeleton skeleton-line skeleton-line--lg"></div>
+            <div class="skeleton skeleton-line skeleton-line--sm"></div>
+          </div>
+        </div>
+        <div class="skeleton-bars">
+          {% for _ in range(6) %}
+          <div class="skeleton skeleton-bar"></div>
+          {% endfor %}
+        </div>
+      </div>
+
+      <!-- Populated Result -->
+      <div id="result-content" class="result-content is-hidden">
+        <div class="result-summary">
+          <div class="result-label-block">
+            <span class="result-eyebrow">Top prediction</span>
+            <div class="result-class-row">
+              <span id="result-icon" class="result-icon" aria-hidden="true">✨</span>
+              <span id="result-class" class="result-class">—</span>
+            </div>
+            <span id="result-confidence-tag" class="confidence-tag">High confidence</span>
+          </div>
+
+          <div class="gauge-wrap" role="img" id="gauge-container" aria-label="Confidence percentage gauge">
+            <svg class="gauge-svg" viewBox="0 0 120 120" width="120" height="120">
+              <defs>
+                <linearGradient id="gaugeGradient" x1="0%" y1="0%" x2="100%" y2="100%">
+                  <stop offset="0%" stop-color="#7C3AED" />
+                  <stop offset="100%" stop-color="#22D3EE" />
+                </linearGradient>
+                <linearGradient id="gaugeGradientLow" x1="0%" y1="0%" x2="100%" y2="100%">
+                  <stop offset="0%" stop-color="#F5C26B" />
+                  <stop offset="100%" stop-color="#F97316" />
+                </linearGradient>
+              </defs>
+              <circle class="gauge-track" cx="60" cy="60" r="50" fill="none" stroke-width="10" />
+              <circle
+                id="gauge-progress"
+                class="gauge-progress"
+                cx="60"
+                cy="60"
+                r="50"
+                fill="none"
+                stroke-width="10"
+                stroke-linecap="round"
+                stroke-dasharray="314.16"
+                stroke-dashoffset="314.16"
+              />
+            </svg>
+            <div class="gauge-center">
+              <span id="gauge-value" class="gauge-value">0%</span>
+              <span class="gauge-caption">confidence</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Low-confidence notice (< 50%) -->
+        <div id="low-confidence-banner" class="low-conf-banner is-hidden" role="note">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="10"></circle>
+            <line x1="12" y1="8" x2="12" y2="12"></line>
+            <line x1="12" y1="16" x2="12.01" y2="16"></line>
+          </svg>
+          <span>
+            The model is unsure about this image (confidence below {{ low_confidence_threshold|int }}%).
+            Try a centered photo that closely matches one of the 10 CIFAR-10 categories.
+          </span>
+        </div>
+
+        <div class="probs-section">
+          <div class="probs-header">
+            <h3 class="probs-title">Class Probabilities</h3>
+            <span class="probs-sub">Sorted highest to lowest</span>
+          </div>
+          <ul id="probability-list" class="probability-list" aria-label="Probability for all 10 CIFAR-10 classes"></ul>
+        </div>
+      </div>
+    </article>
+  </section>
+
+  <!-- Recent Predictions History -->
+  <section class="glass-card history-card" aria-labelledby="history-heading">
+    <div class="history-header">
+      <div>
+        <h2 id="history-heading" class="card-title">Recent Predictions</h2>
+        <p class="card-caption">Last 5 predictions stored locally in your browser.</p>
+      </div>
+      <button type="button" id="clear-history-btn" class="btn btn--ghost btn--sm" disabled>
+        Clear history
+      </button>
+    </div>
+
+    <div id="history-empty" class="history-empty">
+      No predictions yet. Your last 5 classifications will appear here.
+    </div>
+    <ul id="history-list" class="history-list is-hidden" aria-label="Recent prediction history"></ul>
+  </section>
+
+  <!-- Supported Classes Row -->
+  <section class="classes-section" aria-labelledby="classes-heading">
+    <h2 id="classes-heading" class="classes-heading">Supported Classes</h2>
+    <ul class="classes-grid" id="supported-classes">
+      {% for item in classes %}
+      <li class="class-chip" data-class="{{ item.id }}">
+        <span class="class-chip-icon" aria-hidden="true">{{ item.icon }}</span>
+        <span>{{ item.label }}</span>
+      </li>
+      {% endfor %}
+    </ul>
+  </section>
+</main>
+
+<footer class="footer">
+  <p>CIFAR-10 Vision &middot; Powered by Flask &amp; Keras ANN &middot; Images are never stored on the server.</p>
+</footer>
+
+<script id="class-meta-data" type="application/json">{{ classes | tojson }}</script>
+{% endblock %}

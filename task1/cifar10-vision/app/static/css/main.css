@@ -1,0 +1,16 @@
+/* Entry stylesheet importing design tokens, layout, components, and motion preferences */
+
+@import url("./variables.css");
+@import url("./layout.css");
+@import url("./components.css");
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

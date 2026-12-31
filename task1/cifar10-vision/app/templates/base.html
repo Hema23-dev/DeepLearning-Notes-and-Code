@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="Upload any image to classify it across the 10 CIFAR-10 categories using a Keras Artificial Neural Network." />
+  <title>{% block title %}CIFAR-10 Vision{% endblock %}</title>
+  <link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='img/favicon.svg') }}" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Sora:wght@600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/main.css') }}" />
+  <script src="{{ url_for('static', filename='js/theme-init.js') }}"></script>
+</head>
+<body>
+  <!-- Subtle animated gradient mesh background -->
+  <div class="bg-mesh" aria-hidden="true">
+    <span class="mesh-orb mesh-orb--violet"></span>
+    <span class="mesh-orb mesh-orb--cyan"></span>
+    <span class="mesh-orb mesh-orb--gold"></span>
+    <span class="mesh-grid"></span>
+  </div>
+
+  <div class="app-shell">
+    {% block content %}{% endblock %}
+  </div>
+
+  <!-- Toast notification region -->
+  <div id="toast-container" class="toast-container" role="region" aria-label="Notifications" aria-live="polite"></div>
+
+  <script type="module" src="{{ url_for('static', filename='js/app.js') }}"></script>
+</body>
+</html>
